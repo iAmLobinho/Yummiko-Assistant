@@ -1,34 +1,15 @@
 const { contextBridge, ipcRenderer } = require("electron");
+const invoke = channel => (...args) => ipcRenderer.invoke(channel,...args);
 
-const chamar = (canal) => (...args) => ipcRenderer.invoke(canal, ...args);
-
-contextBridge.exposeInMainWorld("yummiko", {
-    versao: "1.0.0",
-
-    // Só estas funções ficam visíveis para a página (script.js).
-    db: {
-        settings: {
-            get: chamar("db:settings:get"),
-            set: chamar("db:settings:set"),
-            all: chamar("db:settings:all")
-        },
-        commands: {
-            list:   chamar("db:commands:list"),
-            add:    chamar("db:commands:add"),
-            remove: chamar("db:commands:remove")
-        },
-        reminders: {
-            list:         chamar("db:reminders:list"),
-            add:          chamar("db:reminders:add"),
-            markNotified: chamar("db:reminders:markNotified"),
-            remove:       chamar("db:reminders:remove")
-        },
-        chat: {
-            newConversation:    chamar("db:chat:newConversation"),
-            addMessage:         chamar("db:chat:addMessage"),
-            listConversations:  chamar("db:chat:listConversations"),
-            getMessages:        chamar("db:chat:getMessages"),
-            deleteConversation: chamar("db:chat:deleteConversation")
-        }
-    }
+contextBridge.exposeInMainWorld("yummiko",{
+  version:"2.1.0",
+  db:{
+    settings:{get:invoke("db:settings:get"),set:invoke("db:settings:set")},
+    commands:{list:invoke("db:commands:list"),add:invoke("db:commands:add"),remove:invoke("db:commands:remove")},
+    reminders:{list:invoke("db:reminders:list"),add:invoke("db:reminders:add"),markNotified:invoke("db:reminders:mark"),remove:invoke("db:reminders:remove")},
+    chat:{newConversation:invoke("db:chat:new"),addMessage:invoke("db:chat:add"),listConversations:invoke("db:chat:list"),getMessages:invoke("db:chat:get"),deleteConversation:invoke("db:chat:delete")},
+    memory:{list:invoke("db:memory:list"),remove:invoke("db:memory:remove")}
+  },
+  ia:{status:invoke("ia:status"),saveKey:invoke("ia:save-key"),setProvider:invoke("ia:set-provider"),setModel:invoke("ia:set-model"),ask:invoke("ia:ask")},
+  spotify:{status:invoke("spotify:status"),setClientId:invoke("spotify:set-client"),connect:invoke("spotify:connect"),disconnect:invoke("spotify:disconnect"),command:invoke("spotify:command"),search:invoke("spotify:search")}
 });

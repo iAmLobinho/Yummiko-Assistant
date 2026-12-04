@@ -7,11 +7,14 @@
 - electron
 - Build
 -> icon.ico
+- spotify
+- ia
 
 # Dentro do Front
 - index
 - style
 - script
+- jarvis
 
 # Dentro do Dist
 - Instalador
@@ -36,3 +39,8 @@
 - Backup database
 -> 26/11/2026
 ---> backugp_database
+
+-> 4/12/2026
+--->backugp_index
+--->backugp_style
+--->backugp_script

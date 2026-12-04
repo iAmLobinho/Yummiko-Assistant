@@ -1,72 +1,265 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
-const path = require("path");
+
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  shell,
+  dialog
+} = require("electron");
+
+const path = require("node:path");
+
 const banco = require("./database");
+const ia = require("./ia");
+const spotify = require("./spotify");
+
+let mainWindow;
+
+// ==========================================
+// 1. CRIAR JANELA PRINCIPAL
+// ==========================================
 
 function criarJanela() {
-    const janela = new BrowserWindow({
-        width: 1200,
-        height: 800,
+  console.log("[Yummiko] Criando janela principal...");
 
-        minWidth: 900,
-        minHeight: 600,
-        title: "Yummiko",
-        icon: path.join(__dirname, "build", "icon.ico"),
-        backgroundColor: "#160d25",
-        webPreferences: {
-            preload: path.join(__dirname, "preload.js"),
-            contextIsolation: true,
-            nodeIntegration: false
-        }
-    });
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 850,
+    minWidth: 900,
+    minHeight: 620,
+    title: "Yummiko",
+    backgroundColor: "#100b19",
 
-    janela.loadFile(path.join(__dirname, "frontend", "index.html"));
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  // Carregar página principal
+  mainWindow.loadFile(
+    path.join(__dirname, "frontend", "index.html")
+  ).catch((erro) => {
+    console.error("[Yummiko] Erro ao carregar HTML:", erro);
+
+    dialog.showErrorBox(
+      "Erro ao abrir a Yummiko",
+      "Não foi possível carregar frontend/index.html.\n\n" +
+      erro.message
+    );
+  });
+
+  // Detectar falhas no carregamento
+  mainWindow.webContents.on(
+    "did-fail-load",
+    (_, code, description) => {
+      console.error(
+        "[Yummiko] Falha ao carregar página:",
+        code,
+        description
+      );
+    }
+  );
+
+  // Detectar encerramento do processo visual
+  mainWindow.webContents.on(
+    "render-process-gone",
+    (_, details) => {
+      console.error(
+        "[Yummiko] Processo visual encerrado:",
+        details
+      );
+    }
+  );
+
+  // Abrir links externos no navegador padrão
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (
+      url.startsWith("https://") ||
+      url.startsWith("http://")
+    ) {
+      shell.openExternal(url);
+    }
+
+    return { action: "deny" };
+  });
+
+  // FERRAMENTA TEMPORÁRIA DE DIAGNÓSTICO
+  mainWindow.webContents.openDevTools();
+
+  // Limpar referência ao fechar janela
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+
+  console.log("[Yummiko] Janela criada!");
 }
 
-// ---------- Canais IPC (a janela pede, o banco responde) ----------
-// Lista de tudo que a interface pode pedir ao banco.
-// Nome do canal  ->  função do database.js
-const canais = {
-    "db:settings:get":            (chave)  => banco.settings.get(chave),
-    "db:settings:set":            (c, v)   => banco.settings.set(c, v),
-    "db:settings:all":            ()       => banco.settings.all(),
+// ==========================================
+// 2. COMUNICAÇÃO COM SQLITE, IA E SPOTIFY
+// ==========================================
 
-    "db:commands:list":           ()       => banco.commands.list(),
-    "db:commands:add":            (dados)  => banco.commands.add(dados),
-    "db:commands:remove":         (id)     => banco.commands.remove(id),
+const handlers = {
 
-    "db:reminders:list":          ()       => banco.reminders.list(),
-    "db:reminders:add":           (dados)  => banco.reminders.add(dados),
-    "db:reminders:markNotified":  (id)     => banco.reminders.markNotified(id),
-    "db:reminders:remove":        (id)     => banco.reminders.remove(id),
+  // CONFIGURAÇÕES
+  "db:settings:get": (_, key) =>
+    banco.settings.get(key),
 
-    "db:chat:newConversation":    (titulo) => banco.chat.newConversation(titulo),
-    "db:chat:addMessage":         (dados)  => banco.chat.addMessage(dados),
-    "db:chat:listConversations":  ()       => banco.chat.listConversations(),
-    "db:chat:getMessages":        (id)     => banco.chat.getMessages(id),
-    "db:chat:deleteConversation": (id)     => banco.chat.deleteConversation(id)
+  "db:settings:set": (_, key, value) =>
+    banco.settings.set(key, value),
+
+  // COMANDOS PERSONALIZADOS
+  "db:commands:list": () =>
+    banco.commands.list(),
+
+  "db:commands:add": (_, data) =>
+    banco.commands.add(data),
+
+  "db:commands:remove": (_, id) =>
+    banco.commands.remove(id),
+
+  // LEMBRETES
+  "db:reminders:list": () =>
+    banco.reminders.list(),
+
+  "db:reminders:add": (_, data) =>
+    banco.reminders.add(data),
+
+  "db:reminders:mark": (_, id) =>
+    banco.reminders.markNotified(id),
+
+  "db:reminders:remove": (_, id) =>
+    banco.reminders.remove(id),
+
+  // CONVERSAS
+  "db:chat:new": (_, title) =>
+    banco.chat.newConversation(title),
+
+  "db:chat:add": (_, data) =>
+    banco.chat.addMessage(data),
+
+  "db:chat:list": () =>
+    banco.chat.listConversations(),
+
+  "db:chat:get": (_, id) =>
+    banco.chat.getMessages(id),
+
+  "db:chat:delete": (_, id) =>
+    banco.chat.deleteConversation(id),
+
+  // MEMÓRIAS
+  "db:memory:list": () =>
+    banco.memory.list(),
+
+  "db:memory:remove": (_, id) =>
+    banco.memory.remove(id),
+
+  // INTELIGÊNCIA ARTIFICIAL
+  "ia:status": () =>
+    ia.status(),
+
+  "ia:save-key": (_, key, provider) =>
+    ia.saveKey(key, provider),
+
+  "ia:set-provider": (_, provider) =>
+    ia.setProvider(provider),
+
+  "ia:set-model": (_, model, provider) =>
+    ia.setModel(model, provider),
+
+  "ia:ask": (_, payload) =>
+    ia.perguntar(payload),
+
+  // SPOTIFY
+  "spotify:status": () =>
+    spotify.status(),
+
+  "spotify:set-client": (_, id) =>
+    spotify.setClientId(id),
+
+  "spotify:connect": () =>
+    spotify.connect(),
+
+  "spotify:disconnect": () =>
+    spotify.disconnect(),
+
+  "spotify:command": (_, action, query) =>
+    spotify.command(action, query),
+
+  "spotify:search": (_, query, type) =>
+    spotify.search(query, type)
 };
 
-app.whenReady().then(() => {
-    // O banco fica na pasta de dados do usuário (não se perde ao atualizar o app).
+// ==========================================
+// 3. INICIALIZAR A APLICAÇÃO
+// ==========================================
+
+app.whenReady()
+  .then(() => {
+    console.log("[Yummiko] Electron iniciado!");
+
+    // Inicializar SQLite
+    console.log("[Yummiko] Inicializando banco de dados...");
+
     banco.iniciar(app.getPath("userData"));
 
-    for (const [canal, funcao] of Object.entries(canais)) {
-        ipcMain.handle(canal, (_evento, ...args) => funcao(...args));
+    console.log("[Yummiko] Banco de dados iniciado!");
+
+    // Registrar canais IPC
+    for (const [channel, handler] of Object.entries(handlers)) {
+      ipcMain.handle(channel, handler);
     }
 
+    console.log("[Yummiko] Comunicação IPC registrada!");
+
+    // Criar janela
     criarJanela();
 
+    // Reabrir janela no macOS
     app.on("activate", () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
-            criarJanela();
-        }
+      if (BrowserWindow.getAllWindows().length === 0) {
+        criarJanela();
+      }
     });
+  })
+  .catch((erro) => {
+    console.error("[Yummiko] ERRO AO INICIAR:", erro);
+
+    dialog.showErrorBox(
+      "Erro ao iniciar a Yummiko",
+      erro.stack || String(erro)
+    );
+
+    app.quit();
+  });
+
+// ==========================================
+// 4. ENCERRAR A APLICAÇÃO
+// ==========================================
+
+app.on("before-quit", () => {
+  console.log("[Yummiko] Encerrando aplicação...");
+
+  try {
+    banco.fechar();
+
+    console.log("[Yummiko] Banco de dados fechado!");
+  } catch (erro) {
+    console.error(
+      "[Yummiko] Erro ao fechar banco de dados:",
+      erro
+    );
+  }
 });
 
-app.on("before-quit", () => banco.fechar());
+// ==========================================
+// 5. COMPORTAMENTO AO FECHAR A JANELA
+// ==========================================
 
 app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-        app.quit();
-    }
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
 });
