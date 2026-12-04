@@ -84,5 +84,14 @@ Se quiser contribuir:
 ### Lembre-se!
 - Isso tudo está sendo feito de forma independente, erros, atrasos e alguns hiatos vão ser bastante comuns!
 
-# 💜 Yummiko — Assistente Virtual v3
-> Em breve
+# 💜 Yummiko — Assistente Virtual v3 em fase de testes/beta
+- 🖥️ **Aplicativo desktop:** estrutura baseada em Electron.js.
+- 💾 **Banco de dados SQLite:** armazenamento local de configurações, comandos personalizados, lembretes, conversas e memórias.
+- 🤖 **Integração com IA:** estrutura de integração com provedores OpenAI e Anthropic.
+- 🎵 **Spotify:** estrutura de integração com a Spotify Web API.
+- 🎙️ **Recursos de voz:** suporte à síntese de voz e reconhecimento de fala.
+- 🌤️ **Clima:** estrutura para consulta de informações meteorológicas.
+- 💬 **Chat:** organização do sistema de conversas da Yummiko.
+- 🧠 **Memória:** armazenamento e gerenciamento de informações salvas.
+- ⏰ **Lembretes:** suporte para criação, consulta e gerenciamento de lembretes.
+- ⚙️ **Comunicação segura:** integração entre o processo principal do Electron e a interface por meio do preload.
