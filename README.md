@@ -1,4 +1,4 @@
-# 💜 Yummiko — Assistente Virtual
+# 💜 Yummiko — Assistente Virtual v2
 
 A Yummiko é uma assistente virtual desenvolvida com HTML5, CSS3 e JavaScript, criada para facilitar tarefas do dia a dia por meio de comandos de voz ou texto.
 
@@ -76,3 +76,6 @@ Se quiser contribuir:
 
 ### Lembre-se!
 - Isso tudo está sendo feito de forma independente, erros, atrasos e alguns hiatos vão ser bastante comuns!
+
+# 💜 Yummiko — Assistente Virtual v3
+> Em breve
