@@ -41,12 +41,19 @@ A Yummiko foi desenvolvida para funcionar em navegadores modernos de computadore
 Yummiko-Assistant/
 ( arquivos backup não inclusvo )
 ```
-├── index.html
-├── preload.js
+Yummiko/
+│
 ├── electron.js
-├── style.css
-├── script.js
-└── database.js
+├── preload.js
+├── database.js
+├── ia.js
+├── spotify.js
+├── package.json
+│
+└── frontend/
+    ├── index.html
+    ├── style.css
+    └── script.js
 ```
 # 🔒 Privacidade
 
