@@ -1,6 +1,6 @@
 {
   "name": "yummiko",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Assistente pessoal Yummiko",
   "author": "Lobo",
   "main": "electron.js",
@@ -9,7 +9,7 @@
     "dist": "electron-builder"
   },
   "build": {
-    "appId": "com.seunome.yummiko",
+    "appId": "com.lobotomy.yummiko",
     "productName": "Yummiko",
     "files": [
       "electron.js",

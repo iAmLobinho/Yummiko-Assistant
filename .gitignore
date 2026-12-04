@@ -159,3 +159,7 @@ electron.js
 package-lock.json
 package.json
 backend/database.js
+/files
+/backup
+info.txt
+info.txt

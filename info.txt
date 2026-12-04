@@ -1,2 +1,38 @@
-Projeto para github finalizado
-( por enquanto )
+# Arquivos principais
+- index
+- style
+- preload
+- database
+- script
+- electron
+- Build
+-> icon.ico
+
+# Dentro do Front
+- index
+- style
+- script
+
+# Dentro do Dist
+- Instalador
+- win-unpacked
+-> Arquivos para .zip
+
+# Backups
+- Backups dos cogs
+-> 15/11/2026
+---> index
+---> style
+---> script
+
+-> 25/11/2026
+---> backugp_script
+---> backugp_style
+---> backugp_index
+
+-> 26/11/2026
+---> backupgp_script
+
+- Backup database
+-> 26/11/2026
+---> backugp_database
